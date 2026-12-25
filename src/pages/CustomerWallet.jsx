@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, RefreshCw, Send, Wallet as WalletIcon } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import { supabase } from "@/lib/supabaseClient";
@@ -25,6 +25,7 @@ export default function CustomerWallet() {
   const [recipientEmail, setRecipientEmail] = useState("");
   const [amount, setAmount] = useState("");
   const [description, setDescription] = useState("");
+  const pendingTransfer = useRef(null);
 
   const loadWallet = useCallback(async (quiet = false) => {
     if (!user?.id) return;
@@ -94,13 +95,26 @@ export default function CustomerWallet() {
       return;
     }
 
+    const transferFingerprint = JSON.stringify([
+      recipientEmail.trim().toLowerCase(),
+      numericAmount,
+      wallet.currency,
+      description.trim() || null
+    ]);
+    if (pendingTransfer.current?.fingerprint !== transferFingerprint) {
+      pendingTransfer.current = {
+        fingerprint: transferFingerprint,
+        idempotencyKey: crypto.randomUUID()
+      };
+    }
+
     setSending(true);
     try {
       const { error } = await supabase.rpc("transfer_wallet", {
         p_recipient_email: recipientEmail.trim().toLowerCase(),
         p_amount: numericAmount,
         p_currency: wallet.currency,
-        p_idempotency_key: crypto.randomUUID(),
+        p_idempotency_key: pendingTransfer.current.idempotencyKey,
         p_description: description.trim() || null
       });
       if (error) throw error;
@@ -109,6 +123,7 @@ export default function CustomerWallet() {
       setRecipientEmail("");
       setAmount("");
       setDescription("");
+      pendingTransfer.current = null;
       await loadWallet(true);
     } catch (error) {
       console.error("Wallet transfer failed:", error);
