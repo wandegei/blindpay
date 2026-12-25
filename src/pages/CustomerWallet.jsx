@@ -68,7 +68,7 @@ export default function CustomerWallet() {
           .order("created_at", { ascending: false })
           .limit(30),
         supabase.from("wallet_funding_requests")
-          .select("id,request_type,rail,amount,currency,status,destination_details,review_note,created_at")
+          .select("id,request_type,rail,amount,currency,status,review_note,created_at")
           .eq("user_id", user.id)
           .order("created_at", { ascending: false })
           .limit(20)
