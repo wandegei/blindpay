@@ -20,7 +20,7 @@ begin
     raise exception 'Administrator access required' using errcode = '42501';
   end if;
 
-  if p_next_status not in ('under_review', 'approved', 'processing', 'completed', 'rejected') then
+  if p_next_status not in ('under_review', 'approved', 'rejected') then
     raise exception 'Unsupported review status';
   end if;
 
@@ -39,8 +39,7 @@ begin
 
   v_allowed :=
     (v_request.status = 'pending' and p_next_status in ('under_review', 'rejected'))
-    or (v_request.status = 'under_review' and p_next_status in ('approved', 'rejected'))
-    ;
+    or (v_request.status = 'under_review' and p_next_status in ('approved', 'rejected'));
 
   if not v_allowed then
     raise exception 'Invalid wallet request status transition: % to %',
