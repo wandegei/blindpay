@@ -58,6 +58,7 @@ declare
   v_existing public.wallet_funding_requests%rowtype;
   v_request_id uuid;
   v_fingerprint text;
+  v_pending_withdrawals numeric(20,2);
 begin
   if v_user_id is null then
     raise exception 'Authentication required';
@@ -94,8 +95,16 @@ begin
     raise exception 'Wallet is not active';
   end if;
 
-  if p_request_type = 'withdrawal' and p_amount > coalesce(v_wallet.balance, 0) then
-    raise exception 'Insufficient available wallet balance';
+  if p_request_type = 'withdrawal' then
+    select coalesce(sum(amount), 0) into v_pending_withdrawals
+    from public.wallet_funding_requests
+    where wallet_id = v_wallet.id
+      and request_type = 'withdrawal'
+      and status in ('pending', 'under_review', 'approved', 'processing');
+
+    if p_amount + v_pending_withdrawals > coalesce(v_wallet.balance, 0) then
+      raise exception 'Requested withdrawals exceed your available wallet balance';
+    end if;
   end if;
 
   v_fingerprint := encode(digest(
