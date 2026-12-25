@@ -49,12 +49,12 @@ export default function CustomerWallet() {
 
       const [transferResult, ledgerResult] = await Promise.all([
         supabase.from("wallet_transfers")
-          .select("id,sender_user_id,recipient_user_id,amount,currency,status,description,created_at,completed_at")
+          .select("id,sender_user_id,recipient_user_id,amount,currency,status,description,created_at")
           .or(`sender_user_id.eq.${user.id},recipient_user_id.eq.${user.id}`)
           .order("created_at", { ascending: false })
           .limit(30),
         supabase.from("wallet_ledger_entries")
-          .select("id,wallet_id,user_id,entry_type,amount,currency,reference_type,reference_id,description,created_at")
+          .select("id,wallet_id,user_id,direction,amount,currency,transfer_id,description,created_at")
           .eq("wallet_id", walletData.id)
           .order("created_at", { ascending: false })
           .limit(30)
@@ -226,10 +226,10 @@ export default function CustomerWallet() {
                   <tbody>
                     {ledger.map(entry => (
                       <tr key={entry.id} className="border-b border-border/60">
-                        <td className="py-3 pr-4">{entry.entry_type?.replace(/_/g, " ")}</td>
-                        <td className="py-3 pr-4 text-muted-foreground">{entry.description || entry.reference_type || "Wallet activity"}</td>
+                        <td className="py-3 pr-4">{entry.direction?.replace(/_/g, " ")}</td>
+                        <td className="py-3 pr-4 text-muted-foreground">{entry.description || (entry.transfer_id ? `Transfer ${entry.transfer_id}` : "Wallet activity")}</td>
                         <td className="py-3 pr-4 text-muted-foreground">{dateLabel(entry.created_at)}</td>
-                        <td className="py-3 text-right font-medium">{money(entry.amount, entry.currency)}</td>
+                        <td className="py-3 text-right font-medium">{entry.direction === "debit" ? "−" : "+"}{money(entry.amount, entry.currency)}</td>
                       </tr>
                     ))}
                   </tbody>
