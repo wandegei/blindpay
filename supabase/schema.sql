@@ -227,7 +227,14 @@ begin
 
   return v_tx_id;
 end;
-$$;
+$;
+
+-- CRITICAL: record_order_deposit is a development simulation, not evidence of
+-- settled provider funds. It must never be callable from a browser or API role.
+-- Keep it disabled for every role until replaced by verified provider
+-- reconciliation with signed events, idempotency and amount/currency checks.
+revoke all on function public.record_order_deposit(uuid, text)
+  from public, anon, authenticated, service_role;
 
 -- Atomic approval: moves funds, records the approval, advances the chain and
 -- completes the order after the last provider stage.

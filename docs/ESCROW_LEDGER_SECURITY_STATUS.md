@@ -7,11 +7,16 @@ BlindPay remains a backend escrow/orchestration service. Gighub is the only cust
 - Removed direct browser-side wallet balance mutations from `OrderTimeline.jsx`.
 - Disabled browser-side transaction approval/rejection writes. The UI now fails closed until an authenticated server-side ledger operation is deployed.
 - No existing database records were changed and no funds were moved.
+- The repository schema now revokes EXECUTE on the development-only `record_order_deposit` simulation RPC from `PUBLIC`, `anon`, `authenticated`, and `service_role`. This is a source-level safeguard only; it has not been applied to the live project.
 
 ## Live database mismatch
 The live BlindPay Supabase project currently has only basic columns for orders, wallets, transactions and audit logs. The repository schema expects richer escrow fields such as provider chains, locked balances, total received/sent, approval metadata and other workflow state. The existing live schema is not ready for the repository's escrow SQL contract.
 
 Do not apply `supabase/schema.sql` wholesale to the live project. Prepare incremental, backwards-compatible migrations after inspecting existing data and every dependent query/policy.
+
+## Deposit simulation prohibition
+
+`public.record_order_deposit` is not a provider reconciliation mechanism. It can mark an order funded and create a completed deposit transaction without a real settled payment. It must remain inaccessible in every environment. Replace it only with a server-only reconciliation path that validates provider signatures or authenticated transaction lookups, exact amount/currency/reference, idempotency, replay protection, and reversal handling. Never expose a simulation RPC as a customer payment action.
 
 ## Required ledger model
 - Immutable double-entry journal; corrections via compensating entries, never edits to posted financial history.
