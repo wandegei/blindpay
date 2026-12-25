@@ -107,7 +107,7 @@ begin
     end if;
   end if;
 
-  v_fingerprint := encode(digest(
+  v_fingerprint := encode(extensions.digest(
     concat_ws('|', v_wallet.id::text, p_request_type, p_rail,
       to_char(p_amount, 'FM999999999999990.00'), v_wallet.currency,
       trim(p_destination_details)),
